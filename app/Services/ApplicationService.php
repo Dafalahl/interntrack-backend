@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Job;
+use App\Models\JobPosting;
 use App\Models\Application;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ class ApplicationService
             throw new Exception("Profil mahasiswa belum dilengkapi.", 422);
         }
 
-        $job = Job::findOrFail($jobId);
+        $job = JobPosting::findOrFail($jobId);
 
         if ($job->status !== 'open') {
             throw new Exception("Lowongan magang ini sudah ditutup.", 400);
