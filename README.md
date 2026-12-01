@@ -2,18 +2,7 @@
 
 Backend RESTful API untuk **InternTrack** (*Sistem Informasi Pencarian dan Rekomendasi Tempat Magang Mahasiswa Universitas Tidar*), dibangun menggunakan **Laravel 11** dan **Laravel Sanctum**.
 
-Proyek ini dikembangkan oleh **Kelompok 2** pada mata kuliah **Sistem Web dan Seluler Lanjut (SWSL)**, Program Studi S1 Teknologi Informasi, Fakultas Teknik, Universitas Tidar.
-
----
-
-## Anggota Kelompok 2
-
-| Nama | NIM | Peran |
-| :--- | :---: | :--- |
-| Ahmad Syauqy Wardani | 2440506051 | Database Migrations, Seeder, & Sanctum Auth |
-| Muhammad Dafa Falah Labib | 2420506048 | Core Business Logic (`ApplicationService`) & Alur Lamaran |
-| Salwa Aurelia | 2420506045 | Jobs Endpoint, Form Request Validasi, & Policy RBAC |
-| Falikha Sulfiyah | 2420506042 | Feature Tests, Pengujian Postman, & Dokumentasi |
+Proyek ini dikembangkan oleh **Kelompok 2** pada mata kuliah **Sistem Web dan Seluler Lanjut (SWSL)**.
 
 ---
 
