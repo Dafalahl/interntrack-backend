@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Services\ApplicationService;
 use App\Models\Application;
-use Illuminate\Http\Request;
+use App\Services\ApplicationService;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 
 class ApplicationController extends Controller
 {
@@ -19,14 +20,35 @@ class ApplicationController extends Controller
 
     public function store(Request $request, $jobId)
     {
+        $validated = $request->validate([
+            'client_ref' => ['nullable', 'string', 'max:64'],
+            'note' => ['nullable', 'string', 'min:5', 'max:500'],
+        ]);
+
         try {
-            $application = $this->applicationService->applyForJob($request->user(), (int) $jobId);
+            $result = $this->applicationService->applyForJobWithOutcome(
+                $request->user(),
+                (int) $jobId,
+                $validated['client_ref'] ?? null,
+                $validated['note'] ?? null,
+            );
+
+            if ($result['already_recorded']) {
+                return response()->json([
+                    'message' => 'Lamaran sudah tercatat.',
+                    'data' => $result['application'],
+                ], 200);
+            }
+
             return response()->json([
                 'message' => 'Lamaran magang berhasil diajukan.',
-                'data' => $application
+                'data' => $result['application'],
             ], 201);
+        } catch (ModelNotFoundException) {
+            return response()->json(['message' => 'Lowongan tidak ditemukan.'], 404);
         } catch (Exception $e) {
-            $statusCode = in_array($e->getCode(), [400, 409, 422]) ? $e->getCode() : 500;
+            $statusCode = in_array($e->getCode(), [400, 403, 404, 409, 422]) ? $e->getCode() : 500;
+
             return response()->json(['message' => $e->getMessage()], $statusCode);
         }
     }
@@ -52,11 +74,11 @@ class ApplicationController extends Controller
     public function myApplications(Request $request)
     {
         $studentProfile = $request->user()->studentProfile;
-        if (!$studentProfile) {
+        if (! $studentProfile) {
             return response()->json(['message' => 'Profil mahasiswa tidak ditemukan.'], 404);
         }
 
-        $applications = Application::with('job')
+        $applications = Application::with('job.provider:id,name')
             ->where('student_id', $studentProfile->id)
             ->latest()
             ->get();
@@ -68,7 +90,7 @@ class ApplicationController extends Controller
     {
         $user = $request->user();
 
-        if (!in_array($user->role, ['penyedia', 'provider'])) {
+        if (! in_array($user->role, ['penyedia', 'provider'])) {
             return response()->json(['message' => 'Akses khusus akun mitra/penyedia.'], 403);
         }
 

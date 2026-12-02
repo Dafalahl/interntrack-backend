@@ -8,7 +8,7 @@ class StoreJobRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->role === 'penyedia'; // Khusus mitra
+        return in_array($this->user()->role, ['penyedia', 'provider']);
     }
 
     public function rules(): array
@@ -17,6 +17,7 @@ class StoreJobRequest extends FormRequest
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'quota' => 'required|integer|min:1',
+            'client_ref' => 'nullable|string|max:64',
         ];
     }
 }

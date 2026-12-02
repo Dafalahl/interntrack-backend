@@ -10,48 +10,64 @@ use Illuminate\Http\Request;
 
 class JobController extends Controller
 {
-    // Daftar lowongan yang berstatus open
     public function index()
     {
-        $jobs = JobPosting::where('status', 'open')->latest()->get();
+        $jobs = JobPosting::with('provider:id,name')
+            ->where('status', 'open')
+            ->latest()
+            ->get();
 
         return response()->json([
             'data' => $jobs,
         ]);
     }
 
-    // Rincian detail lowongan
     public function show($id)
     {
-        $job = JobPosting::findOrFail($id);
+        $job = JobPosting::with('provider:id,name')->findOrFail($id);
 
         return response()->json([
             'data' => $job,
         ]);
     }
 
-    // Mitra menyimpan lowongan baru
     public function store(StoreJobRequest $request)
     {
+        $validated = $request->validated();
+        $clientRef = $validated['client_ref'] ?? null;
+
+        if ($clientRef !== null && $clientRef !== '') {
+            $existing = JobPosting::with('provider:id,name')
+                ->where('provider_id', $request->user()->id)
+                ->where('client_ref', $clientRef)
+                ->first();
+
+            if ($existing) {
+                return response()->json([
+                    'message' => 'Lowongan sudah tercatat.',
+                    'data' => $existing,
+                ], 200);
+            }
+        }
+
         $job = JobPosting::create([
-            ...$request->validated(),
+            ...$validated,
             'provider_id' => $request->user()->id,
             'status' => 'open',
         ]);
 
         return response()->json([
             'message' => 'Lowongan berhasil dibuat',
-            'data' => $job,
+            'data' => $job->load('provider:id,name'),
         ], 201);
     }
 
-    // Mitra menghapus lowongan miliknya
     public function destroy(Request $request, $id)
     {
         $user = $request->user();
         $job = JobPosting::findOrFail($id);
 
-        if (!in_array($user->role, ['penyedia', 'provider']) || (int) $user->id !== (int) $job->provider_id) {
+        if (! in_array($user->role, ['penyedia', 'provider']) || (int) $user->id !== (int) $job->provider_id) {
             return response()->json(['message' => 'Anda tidak berhak menghapus lowongan ini.'], 403);
         }
 

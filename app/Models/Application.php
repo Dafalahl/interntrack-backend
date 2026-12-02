@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Application extends Model
 {
     protected $fillable = [
-        'job_id', 'student_id', 'status', 'applied_at',
+        'job_id', 'student_id', 'status', 'applied_at', 'client_ref', 'note',
     ];
 
     public function job()

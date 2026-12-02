@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\JobPosting;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -11,7 +12,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Mahasiswa
         $mahasiswa = User::updateOrCreate(
             ['email' => 'mhs@untidar.ac.id'],
             [
@@ -22,7 +22,6 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Profil mahasiswa (dibutuhkan tabel applications)
         StudentProfile::updateOrCreate(
             ['user_id' => $mahasiswa->id],
             [
@@ -32,25 +31,41 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Mitra 1
-        User::updateOrCreate(
+        $mitra1 = User::updateOrCreate(
             ['email' => 'mitra1@company.com'],
             [
-                'name' => 'Mitra Satu',
+                'name' => 'PT Solusi Magelang',
                 'password' => Hash::make('password123'),
                 'role' => 'penyedia',
                 'is_verified' => true,
             ]
         );
 
-        // Mitra 2
         User::updateOrCreate(
             ['email' => 'mitra2@company.com'],
             [
-                'name' => 'Mitra Dua',
+                'name' => 'CV Karya Tidar',
                 'password' => Hash::make('password123'),
                 'role' => 'penyedia',
                 'is_verified' => true,
+            ]
+        );
+
+        JobPosting::updateOrCreate(
+            ['provider_id' => $mitra1->id, 'title' => 'Backend Developer Intern'],
+            [
+                'description' => 'Membangun REST API Laravel untuk aplikasi layanan UMKM lokal Magelang.',
+                'quota' => 3,
+                'status' => 'open',
+            ]
+        );
+
+        JobPosting::updateOrCreate(
+            ['provider_id' => $mitra1->id, 'title' => 'Mobile Flutter Intern'],
+            [
+                'description' => 'Mengembangkan aplikasi mobile Android/iOS dengan state management Provider.',
+                'quota' => 2,
+                'status' => 'open',
             ]
         );
     }

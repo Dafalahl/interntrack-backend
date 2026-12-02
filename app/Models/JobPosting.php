@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class JobPosting extends Model
 {
     protected $fillable = [
-        'provider_id', 'title', 'description', 'quota', 'status',
+        'provider_id', 'title', 'description', 'quota', 'status', 'client_ref',
     ];
 
     public function provider()

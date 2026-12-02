@@ -217,4 +217,132 @@ class InternTrackApiTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    // 9. Idempotensi Apply Magang dengan client_ref Sama (201 lalu 200, tetap 1 baris)
+    public function test_apply_job_is_idempotent_with_same_client_ref()
+    {
+        $studentUser = User::factory()->create(['role' => 'mahasiswa']);
+        StudentProfile::create([
+            'user_id' => $studentUser->id,
+            'nim' => '2400010102',
+            'prodi' => 'Teknologi Informasi',
+        ]);
+        $provider = User::factory()->create(['role' => 'penyedia']);
+        $job = JobPosting::create([
+            'provider_id' => $provider->id,
+            'title' => 'Cloud Intern',
+            'description' => 'Pengelolaan server Linux',
+            'quota' => 2,
+            'status' => 'open',
+        ]);
+
+        $ref = '11111111-1111-4111-8111-111111111111';
+
+        $this->actingAs($studentUser, 'sanctum')
+            ->postJson("/api/v1/jobs/{$job->id}/applications", ['client_ref' => $ref])
+            ->assertStatus(201);
+
+        $this->actingAs($studentUser, 'sanctum')
+            ->postJson("/api/v1/jobs/{$job->id}/applications", ['client_ref' => $ref])
+            ->assertStatus(200)
+            ->assertJsonPath('message', 'Lamaran sudah tercatat.');
+
+        $this->assertDatabaseCount('applications', 1);
+    }
+
+    // 10. Idempotensi Buat Lowongan dengan client_ref Sama (201 lalu 200, tetap 1 baris)
+    public function test_create_job_is_idempotent_with_same_client_ref()
+    {
+        $provider = User::factory()->create(['role' => 'penyedia']);
+        $ref = '22222222-2222-4222-8222-222222222222';
+        $payload = [
+            'title' => 'UI/UX Intern',
+            'description' => 'Merancang prototipe Figma',
+            'quota' => 1,
+            'client_ref' => $ref,
+        ];
+
+        $this->actingAs($provider, 'sanctum')->postJson('/api/v1/jobs', $payload)->assertStatus(201);
+        $this->actingAs($provider, 'sanctum')->postJson('/api/v1/jobs', $payload)->assertStatus(200);
+
+        $this->assertDatabaseCount('job_postings', 1);
+    }
+
+    // 11. Penyedia Dilarang Melamar Magang (403)
+    public function test_provider_cannot_apply_for_job()
+    {
+        $provider = User::factory()->create(['role' => 'penyedia']);
+        $job = JobPosting::create([
+            'provider_id' => $provider->id,
+            'title' => 'DevOps Intern',
+            'description' => 'CI/CD Pipeline',
+            'quota' => 1,
+            'status' => 'open',
+        ]);
+
+        $this->actingAs($provider, 'sanctum')
+            ->postJson("/api/v1/jobs/{$job->id}/applications")
+            ->assertStatus(403);
+    }
+
+    // 12. Request Tanpa Token Mengembalikan Pesan 401 Berbahasa Indonesia
+    public function test_unauthenticated_request_returns_indonesian_401()
+    {
+        $this->getJson('/api/v1/jobs')
+            ->assertStatus(401)
+            ->assertJsonPath('message', 'Sesi tidak valid, silakan login kembali.');
+    }
+
+    // 13. Mitra Pemilik Lowongan Dapat Melihat Pelamar dan ACC Lamaran (200)
+    public function test_provider_can_list_and_accept_application()
+    {
+        $provider = User::factory()->create(['role' => 'penyedia']);
+        $studentUser = User::factory()->create(['role' => 'mahasiswa']);
+        $profile = StudentProfile::create([
+            'user_id' => $studentUser->id,
+            'nim' => '2400010103',
+            'prodi' => 'Teknologi Informasi',
+        ]);
+        $job = JobPosting::create([
+            'provider_id' => $provider->id,
+            'title' => 'Backend Intern',
+            'description' => 'Laravel',
+            'quota' => 2,
+            'status' => 'open',
+        ]);
+        $app = Application::create([
+            'job_id' => $job->id,
+            'student_id' => $profile->id,
+            'status' => 'pending',
+            'applied_at' => now(),
+        ]);
+
+        $this->actingAs($provider, 'sanctum')
+            ->getJson('/api/v1/provider/applications')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($provider, 'sanctum')
+            ->patchJson("/api/v1/applications/{$app->id}/status", ['status' => 'accepted'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'accepted');
+    }
+
+    // 14. Mitra Pemilik Dapat Menghapus Lowongan, Mitra Lain Ditolak 403
+    public function test_provider_can_delete_own_job_and_other_provider_is_forbidden()
+    {
+        $owner = User::factory()->create(['role' => 'penyedia']);
+        $other = User::factory()->create(['role' => 'penyedia']);
+        $job = JobPosting::create([
+            'provider_id' => $owner->id,
+            'title' => 'Temp Intern',
+            'description' => 'Akan dihapus',
+            'quota' => 1,
+            'status' => 'open',
+        ]);
+
+        $this->actingAs($other, 'sanctum')->deleteJson("/api/v1/jobs/{$job->id}")->assertStatus(403);
+        $this->actingAs($owner, 'sanctum')->deleteJson("/api/v1/jobs/{$job->id}")->assertStatus(200);
+        $this->assertDatabaseMissing('job_postings', ['id' => $job->id]);
+    }
 }
