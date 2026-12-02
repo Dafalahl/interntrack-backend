@@ -34,16 +34,18 @@ class ApplicationController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $request->validate(['status' => 'required|in:accepted,rejected']);
-        $application = Application::findOrFail($id);
+        $application = Application::with(['job', 'student.user'])->findOrFail($id);
 
         if ($request->user()->cannot('updateStatus', $application)) {
             return response()->json(['message' => 'Akses ditolak.'], 403);
         }
 
         $updated = $this->applicationService->updateApplicationStatus($application, $request->status);
+        $updated->load(['job', 'student.user']);
+
         return response()->json([
             'message' => 'Status lamaran berhasil diperbarui.',
-            'data' => $updated
+            'data' => $this->formatForFrontend($updated),
         ], 200);
     }
 
@@ -60,5 +62,40 @@ class ApplicationController extends Controller
             ->get();
 
         return response()->json(['data' => $applications], 200);
+    }
+
+    public function providerApplications(Request $request)
+    {
+        $user = $request->user();
+
+        if (!in_array($user->role, ['penyedia', 'provider'])) {
+            return response()->json(['message' => 'Akses khusus akun mitra/penyedia.'], 403);
+        }
+
+        $applications = Application::with(['job', 'student.user'])
+            ->whereHas('job', function ($query) use ($user) {
+                $query->where('provider_id', $user->id);
+            })
+            ->latest()
+            ->get()
+            ->map(fn ($app) => $this->formatForFrontend($app));
+
+        return response()->json(['data' => $applications], 200);
+    }
+
+    private function formatForFrontend(Application $app): array
+    {
+        $data = $app->toArray();
+        $user = $app->student?->user;
+
+        if ($user) {
+            $data['student'] = [
+                'id' => $app->student->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ];
+        }
+
+        return $data;
     }
 }

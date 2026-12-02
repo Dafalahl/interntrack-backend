@@ -15,9 +15,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/jobs', [JobController::class, 'index']);
         Route::get('/jobs/{id}', [JobController::class, 'show']);
         Route::post('/jobs', [JobController::class, 'store']);
+        Route::delete('/jobs/{id}', [JobController::class, 'destroy']);
 
         Route::post('/jobs/{id}/applications', [ApplicationController::class, 'store']);
         Route::get('/applications/me', [ApplicationController::class, 'myApplications']);
+        Route::get('/provider/applications', [ApplicationController::class, 'providerApplications']);
         Route::patch('/applications/{id}/status', [ApplicationController::class, 'updateStatus']);
     });
 });
