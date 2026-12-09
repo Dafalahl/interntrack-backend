@@ -10,6 +10,9 @@ Route::prefix('v1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
+    // Foto profil: publik karena gambar tidak bisa mengirim token
+    Route::get('/photos/{filename}', [ProfileController::class, 'photo']);
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
 
