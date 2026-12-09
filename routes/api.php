@@ -16,6 +16,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/jobs', [JobController::class, 'index']);
         Route::get('/jobs/{id}', [JobController::class, 'show']);
         Route::post('/jobs', [JobController::class, 'store']);
+        Route::patch('/jobs/{id}', [JobController::class, 'update']);
         Route::delete('/jobs/{id}', [JobController::class, 'destroy']);
 
         Route::post('/jobs/{id}/applications', [ApplicationController::class, 'store']);
