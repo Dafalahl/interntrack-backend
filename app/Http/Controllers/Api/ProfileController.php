@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ProviderProfile;
 use App\Models\StudentProfile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -97,6 +98,17 @@ class ProfileController extends Controller
         return $this->savePhoto($request, $profile);
     }
 
+        public function photo(string $filename)
+    {
+        $path = 'profiles/'.basename($filename);
+
+        if (! Storage::disk('public')->exists($path)) {
+            abort(404);
+        }
+
+        return Storage::disk('public')->response($path);
+    }
+
     // ---------- Helper ----------
 
     private function ownStudent(Request $request): StudentProfile
@@ -131,7 +143,7 @@ class ProfileController extends Controller
         ]);
 
         $path = $request->file('photo')->store('profiles', 'public');
-        $url = asset('storage/'.$path);
+        $url = url('/api/v1/photos/'.basename($path));
 
         $profile->update(['photo_url' => $url]);
 
