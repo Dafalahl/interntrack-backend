@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\JobController;
+use App\Http\Controllers\Api\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -21,5 +22,15 @@ Route::prefix('v1')->group(function () {
         Route::get('/applications/me', [ApplicationController::class, 'myApplications']);
         Route::get('/provider/applications', [ApplicationController::class, 'providerApplications']);
         Route::patch('/applications/{id}/status', [ApplicationController::class, 'updateStatus']);
+
+        Route::get('/student/profile', [ProfileController::class, 'showStudent']);
+        Route::patch('/student/profile', [ProfileController::class, 'updateStudent']);
+        Route::post('/student/profile/photo', [ProfileController::class, 'uploadStudentPhoto']);
+        Route::get('/students/{id}', [ProfileController::class, 'viewStudent']);
+
+        Route::get('/provider/profile', [ProfileController::class, 'showProvider']);
+        Route::patch('/provider/profile', [ProfileController::class, 'updateProvider']);
+        Route::post('/provider/profile/photo', [ProfileController::class, 'uploadProviderPhoto']);
+        Route::get('/providers/{id}', [ProfileController::class, 'viewProvider']);
     });
 });
