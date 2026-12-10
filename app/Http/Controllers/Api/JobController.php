@@ -22,6 +22,66 @@ class JobController extends Controller
         ]);
     }
 
+        public function recommended(Request $request)
+    {
+        $profile = $request->user()->studentProfile;
+
+        if (! $profile) {
+            return response()->json(['data' => []]);
+        }
+
+        // Kata kunci dari profil mahasiswa: skills, headline, prodi, jurusan
+        $text = mb_strtolower(implode(' ', array_filter([
+            $profile->skills,
+            $profile->headline,
+            $profile->prodi,
+            $profile->major,
+        ])));
+
+        $stopwords = ['dan', 'yang', 'untuk', 'dengan', 'the', 'and', 'dari', 'atau'];
+
+        $keywords = collect(preg_split('/[^a-z0-9+#]+/i', $text, -1, PREG_SPLIT_NO_EMPTY))
+            ->filter(fn ($w) => mb_strlen($w) >= 3 && ! in_array($w, $stopwords, true))
+            ->unique()
+            ->values();
+
+        if ($keywords->isEmpty()) {
+            return response()->json(['data' => []]);
+        }
+
+        $jobs = JobPosting::with('provider:id,name')
+            ->where('status', 'open')
+            ->get()
+            ->map(function ($job) use ($keywords) {
+                $title = mb_strtolower($job->title);
+                $body = mb_strtolower($job->description.' '.$job->location);
+
+                $score = 0;
+                $matched = [];
+
+                foreach ($keywords as $word) {
+                    if (str_contains($title, $word)) {
+                        $score += 3; // cocok di judul lebih berbobot
+                        $matched[] = $word;
+                    } elseif (str_contains($body, $word)) {
+                        $score += 1;
+                        $matched[] = $word;
+                    }
+                }
+
+                $job->setAttribute('match_score', $score);
+                $job->setAttribute('match_keywords', $matched);
+
+                return $job;
+            })
+            ->filter(fn ($job) => $job->match_score > 0)
+            ->sortByDesc('match_score')
+            ->take(5)
+            ->values();
+
+        return response()->json(['data' => $jobs]);
+    }
+
     public function show($id)
     {
         $job = JobPosting::with('provider:id,name')->findOrFail($id);

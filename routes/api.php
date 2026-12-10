@@ -17,6 +17,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
 
         Route::get('/jobs', [JobController::class, 'index']);
+        Route::get('/jobs/recommended', [JobController::class, 'recommended']);
         Route::get('/jobs/{id}', [JobController::class, 'show']);
         Route::post('/jobs', [JobController::class, 'store']);
         Route::patch('/jobs/{id}', [JobController::class, 'update']);
