@@ -62,6 +62,32 @@ class JobController extends Controller
         ], 201);
     }
 
+        public function update(Request $request, $id)
+    {
+        $user = $request->user();
+        $job = JobPosting::findOrFail($id);
+
+        if (! in_array($user->role, ['penyedia', 'provider']) || (int) $user->id !== (int) $job->provider_id) {
+            return response()->json(['message' => 'Anda tidak berhak mengubah lowongan ini.'], 403);
+        }
+
+        $data = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'description' => 'sometimes|required|string',
+            'quota' => 'sometimes|required|integer|min:1',
+            'status' => 'sometimes|in:open,closed',
+            'location' => 'nullable|string|max:255',
+            'maps_url' => 'nullable|string|max:500',
+        ]);
+
+        $job->update($data);
+
+        return response()->json([
+            'message' => 'Lowongan berhasil diperbarui.',
+            'data' => $job->load('provider:id,name'),
+        ]);
+    }
+
     public function destroy(Request $request, $id)
     {
         $user = $request->user();
